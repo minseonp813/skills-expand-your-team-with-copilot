@@ -11,11 +11,21 @@ db = client['mergington_high']
 activities_collection = db['activities']
 teachers_collection = db['teachers']
 
+# Password hasher instance
+password_hasher = PasswordHasher()
+
 # Methods
 def hash_password(password):
     """Hash password using Argon2"""
-    ph = PasswordHasher()
-    return ph.hash(password)
+    return password_hasher.hash(password)
+
+def verify_password(hashed_password, password):
+    """Verify a password against its hash using Argon2"""
+    try:
+        password_hasher.verify(hashed_password, password)
+        return True
+    except:
+        return False
 
 def init_database():
     """Initialize database if empty"""

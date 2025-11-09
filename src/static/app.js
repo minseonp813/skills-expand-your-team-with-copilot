@@ -217,21 +217,34 @@ document.addEventListener("DOMContentLoaded", () => {
     loginMessage.classList.remove("hidden");
   }
 
+  // Generic modal control functions
+  function openModal(modal, onOpen = null) {
+    modal.classList.remove("hidden");
+    setTimeout(() => {
+      modal.classList.add("show");
+    }, 10);
+    if (onOpen) onOpen();
+  }
+
+  function closeModal(modal, form = null) {
+    modal.classList.remove("show");
+    setTimeout(() => {
+      modal.classList.add("hidden");
+      if (form) form.reset();
+    }, 300);
+  }
+
   // Open login modal
   function openLoginModal() {
-    loginModal.classList.remove("hidden");
-    loginModal.classList.add("show");
-    loginMessage.classList.add("hidden");
-    loginForm.reset();
+    openModal(loginModal, () => {
+      loginMessage.classList.add("hidden");
+      loginForm.reset();
+    });
   }
 
   // Close login modal
   function closeLoginModalHandler() {
-    loginModal.classList.remove("show");
-    setTimeout(() => {
-      loginModal.classList.add("hidden");
-      loginForm.reset();
-    }, 300);
+    closeModal(loginModal, loginForm);
   }
 
   // Event listeners for authentication
@@ -306,57 +319,22 @@ document.addEventListener("DOMContentLoaded", () => {
 
   // Function to determine activity type (this would ideally come from backend)
   function getActivityType(activityName, description) {
-    const name = activityName.toLowerCase();
-    const desc = description.toLowerCase();
-
-    if (
-      name.includes("soccer") ||
-      name.includes("basketball") ||
-      name.includes("sport") ||
-      name.includes("fitness") ||
-      desc.includes("team") ||
-      desc.includes("game") ||
-      desc.includes("athletic")
-    ) {
-      return "sports";
-    } else if (
-      name.includes("art") ||
-      name.includes("music") ||
-      name.includes("theater") ||
-      name.includes("drama") ||
-      desc.includes("creative") ||
-      desc.includes("paint")
-    ) {
-      return "arts";
-    } else if (
-      name.includes("science") ||
-      name.includes("math") ||
-      name.includes("academic") ||
-      name.includes("study") ||
-      name.includes("olympiad") ||
-      desc.includes("learning") ||
-      desc.includes("education") ||
-      desc.includes("competition")
-    ) {
-      return "academic";
-    } else if (
-      name.includes("volunteer") ||
-      name.includes("community") ||
-      desc.includes("service") ||
-      desc.includes("volunteer")
-    ) {
-      return "community";
-    } else if (
-      name.includes("computer") ||
-      name.includes("coding") ||
-      name.includes("tech") ||
-      name.includes("robotics") ||
-      desc.includes("programming") ||
-      desc.includes("technology") ||
-      desc.includes("digital") ||
-      desc.includes("robot")
-    ) {
-      return "technology";
+    const searchText = `${activityName} ${description}`.toLowerCase();
+    
+    // Define category keywords for easier maintenance
+    const categoryKeywords = {
+      sports: ["soccer", "basketball", "sport", "fitness", "team", "game", "athletic"],
+      arts: ["art", "music", "theater", "drama", "creative", "paint"],
+      academic: ["science", "math", "academic", "study", "olympiad", "learning", "education", "competition", "chess", "debate"],
+      community: ["volunteer", "community", "service"],
+      technology: ["computer", "coding", "tech", "robotics", "programming", "technology", "digital", "robot"]
+    };
+    
+    // Check each category for matching keywords
+    for (const [category, keywords] of Object.entries(categoryKeywords)) {
+      if (keywords.some(keyword => searchText.includes(keyword))) {
+        return category;
+      }
     }
 
     // Default to "academic" if no match
@@ -602,63 +580,47 @@ document.addEventListener("DOMContentLoaded", () => {
     displayFilteredActivities();
   });
 
-  // Add event listeners to category filter buttons
-  categoryFilters.forEach((button) => {
-    button.addEventListener("click", () => {
-      // Update active class
-      categoryFilters.forEach((btn) => btn.classList.remove("active"));
-      button.classList.add("active");
-
-      // Update current filter and display filtered activities
-      currentFilter = button.dataset.category;
-      displayFilteredActivities();
+  // Generic filter button setup
+  function setupFilterButtons(buttons, updateCallback) {
+    buttons.forEach((button) => {
+      button.addEventListener("click", () => {
+        // Update active class
+        buttons.forEach((btn) => btn.classList.remove("active"));
+        button.classList.add("active");
+        // Execute callback with button
+        updateCallback(button);
+      });
     });
+  }
+
+  // Add event listeners to category filter buttons
+  setupFilterButtons(categoryFilters, (button) => {
+    currentFilter = button.dataset.category;
+    displayFilteredActivities();
   });
 
   // Add event listeners to day filter buttons
-  dayFilters.forEach((button) => {
-    button.addEventListener("click", () => {
-      // Update active class
-      dayFilters.forEach((btn) => btn.classList.remove("active"));
-      button.classList.add("active");
-
-      // Update current day filter and fetch activities
-      currentDay = button.dataset.day;
-      fetchActivities();
-    });
+  setupFilterButtons(dayFilters, (button) => {
+    currentDay = button.dataset.day;
+    fetchActivities();
   });
 
   // Add event listeners for time filter buttons
-  timeFilters.forEach((button) => {
-    button.addEventListener("click", () => {
-      // Update active class
-      timeFilters.forEach((btn) => btn.classList.remove("active"));
-      button.classList.add("active");
-
-      // Update current time filter and fetch activities
-      currentTimeRange = button.dataset.time;
-      fetchActivities();
-    });
+  setupFilterButtons(timeFilters, (button) => {
+    currentTimeRange = button.dataset.time;
+    fetchActivities();
   });
 
   // Open registration modal
   function openRegistrationModal(activityName) {
     modalActivityName.textContent = activityName;
     activityInput.value = activityName;
-    registrationModal.classList.remove("hidden");
-    // Add slight delay to trigger animation
-    setTimeout(() => {
-      registrationModal.classList.add("show");
-    }, 10);
+    openModal(registrationModal);
   }
 
   // Close registration modal
   function closeRegistrationModalHandler() {
-    registrationModal.classList.remove("show");
-    setTimeout(() => {
-      registrationModal.classList.add("hidden");
-      signupForm.reset();
-    }, 300);
+    closeModal(registrationModal, signupForm);
   }
 
   // Event listener for close button

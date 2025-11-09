@@ -13,6 +13,15 @@ router = APIRouter(
     tags=["activities"]
 )
 
+def verify_teacher_authentication(teacher_username: Optional[str]) -> None:
+    """Verify teacher authentication. Raises HTTPException if invalid."""
+    if not teacher_username:
+        raise HTTPException(status_code=401, detail="Authentication required for this action")
+    
+    teacher = teachers_collection.find_one({"_id": teacher_username})
+    if not teacher:
+        raise HTTPException(status_code=401, detail="Invalid teacher credentials")
+
 @router.get("", response_model=Dict[str, Any])
 @router.get("/", response_model=Dict[str, Any])
 def get_activities(
@@ -67,12 +76,7 @@ def get_available_days() -> List[str]:
 def signup_for_activity(activity_name: str, email: str, teacher_username: Optional[str] = Query(None)):
     """Sign up a student for an activity - requires teacher authentication"""
     # Check teacher authentication
-    if not teacher_username:
-        raise HTTPException(status_code=401, detail="Authentication required for this action")
-    
-    teacher = teachers_collection.find_one({"_id": teacher_username})
-    if not teacher:
-        raise HTTPException(status_code=401, detail="Invalid teacher credentials")
+    verify_teacher_authentication(teacher_username)
     
     # Get the activity
     activity = activities_collection.find_one({"_id": activity_name})
@@ -99,12 +103,7 @@ def signup_for_activity(activity_name: str, email: str, teacher_username: Option
 def unregister_from_activity(activity_name: str, email: str, teacher_username: Optional[str] = Query(None)):
     """Remove a student from an activity - requires teacher authentication"""
     # Check teacher authentication
-    if not teacher_username:
-        raise HTTPException(status_code=401, detail="Authentication required for this action")
-    
-    teacher = teachers_collection.find_one({"_id": teacher_username})
-    if not teacher:
-        raise HTTPException(status_code=401, detail="Invalid teacher credentials")
+    verify_teacher_authentication(teacher_username)
     
     # Get the activity
     activity = activities_collection.find_one({"_id": activity_name})
